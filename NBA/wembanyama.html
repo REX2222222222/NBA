@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Victor Wembanyama | NBA LIVE</title>
+
+    <style>
+        :root {
+            --nba-red: #C9082A;
+            --nba-blue: #17408B;
+            --dark-bg: #0d0d0d;
+            --card-bg: #1f1f1f;
+            --text-muted: #AAAAAA;
+            --spurs-silver: #C4CED4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+        }
+
+        body {
+            background: var(--dark-bg);
+            color: white;
+        }
+
+        /* Header */
+
+        header {
+            background: #000;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--nba-red);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            color: white;
+            text-decoration: none;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .logo span {
+            color: var(--nba-red);
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            color: var(--nba-blue);
+        }
+
+        /* Hero */
+
+        .hero {
+            position: relative;
+            height: 600px;
+            overflow: hidden;
+        }
+
+        .hero img {
+            width: 100%;
+            height: 150%;
+            
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top,
+                    rgba(13, 13, 13, 1),
+                    rgba(13, 13, 13, 0.1));
+        }
+
+        .hero-content {
+            position: absolute;
+            bottom: 60px;
+            left: 5%;
+            z-index: 2;
+        }
+
+        .player-tag {
+            display: inline-block;
+            background: var(--spurs-silver);
+            color: black;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .hero-content h1 {
+            font-size: 72px;
+            font-weight: 900;
+        }
+
+        .hero-content h2 {
+            color: var(--spurs-silver);
+            margin: 10px 0;
+        }
+
+        .hero-content p {
+            max-width: 650px;
+            color: #ddd;
+            line-height: 1.8;
+        }
+
+        /* Section */
+
+        .section-title {
+            margin: 60px 5% 25px;
+            border-left: 5px solid var(--nba-red);
+            padding-left: 12px;
+        }
+
+        /* Stats */
+
+        .stats-grid {
+            margin: 0 5%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 30px;
+            text-align: center;
+            border-radius: 12px;
+            border-left: 4px solid var(--spurs-silver);
+            transition: 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 0 20px rgba(196, 206, 212, 0.5);
+        }
+
+        .stat-card h3 {
+            font-size: 40px;
+            color: var(--spurs-silver);
+        }
+
+        .stat-card p {
+            color: var(--text-muted);
+        }
+
+        /* Analysis */
+
+        .analysis {
+            margin: 40px 5%;
+        }
+
+        .analysis ul {
+            list-style: none;
+        }
+
+        .analysis li {
+            background: var(--card-bg);
+            margin-bottom: 15px;
+            padding: 20px;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        .analysis li:hover {
+            transform: translateX(10px);
+            border-left: 4px solid var(--spurs-silver);
+        }
+
+        /* Bio */
+
+        .bio {
+            margin: 40px 5%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            line-height: 2;
+        }
+
+        /* Award */
+
+        .award-box {
+            margin: 40px 5%;
+            background: linear-gradient(135deg, #1f1f1f, #2e2e2e);
+            border: 2px solid var(--spurs-silver);
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        .award-box h3 {
+            color: var(--spurs-silver);
+            margin-bottom: 15px;
+        }
+
+        /* Showdown */
+
+        .showdown {
+            margin: 50px 5%;
+        }
+
+        .showdown table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .showdown th {
+            background: var(--nba-red);
+            padding: 15px;
+        }
+
+        .showdown td {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+
+        .showdown tr:hover {
+            background: #2a2a2a;
+        }
+
+        /* Back Button */
+
+        .back-home {
+            display: block;
+            width: 220px;
+            margin: 50px auto;
+            text-align: center;
+            padding: 15px;
+            border-radius: 50px;
+            background: var(--nba-red);
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .back-home:hover {
+            background: var(--nba-blue);
+            transform: scale(1.05);
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+
+        <a href="index.html" class="logo">
+            <span>NBA</span> LIVE
+        </a>
+
+        <nav>
+            <a href="index.html">首頁</a>
+            <a href="dashboard.html">季後賽分析</a>
+            <a href="brunson.html">Brunson</a>
+        </nav>
+
+    </header>
+
+    <section class="hero">
+
+        <img src="images/wemby.jpg" alt="Victor Wembanyama">
+
+        <div class="hero-content">
+
+            <div class="player-tag">
+                THE ALIEN
+            </div>
+
+            <h1>Victor Wembanyama</h1>
+
+            <h2>San Antonio Spurs</h2>
+
+            <p>
+                身高224公分卻擁有後衛般的技術，
+                被視為NBA未來十年的門面人物。
+                在2026年帶領馬刺重返總冠軍賽舞台，
+                成為聯盟最具話題性的超級球星。
+            </p>
+
+        </div>
+
+    </section>
+
+    <h2 class="section-title">2025-26 賽季數據</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>27.2</h3>
+            <p>場均得分</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>12.1</h3>
+            <p>場均籃板</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>4.5</h3>
+            <p>場均阻攻</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>DPOY</h3>
+            <p>年度最佳防守球員</p>
+        </div>
+
+    </div>
+
+    <h2 class="section-title">球風分析</h2>
+
+    <div class="analysis">
+
+        <ul>
+            <li>👽 史無前例的身材與技術結合</li>
+            <li>🛡️ 聯盟最頂級禁區防守者</li>
+            <li>🎯 穩定的三分投射能力</li>
+            <li>⚡ 快攻與持球能力優秀</li>
+            <li>🏆 馬刺隊攻防核心</li>
+        </ul>
+
+    </div>
+
+    <h2 class="section-title">球員簡介</h2>
+
+    <div class="bio">
+
+        Victor Wembanyama 出生於法國，
+        2023年以NBA選秀狀元身分加盟聖安東尼奧馬刺隊。
+
+        由於其驚人的身高、臂展以及全面技術，
+        被譽為近代最具潛力的新世代超級球星。
+
+        他不僅能在禁區統治比賽，
+        更能持球推進、外線投射與組織進攻，
+        重新定義了現代中鋒的角色。
+
+    </div>
+
+    <div class="award-box">
+
+        <h3>🏆 Defensive Player of the Year</h3>
+
+        <p>
+            Wembanyama 以驚人的阻攻能力與防守範圍，
+            榮獲年度最佳防守球員。
+            他的存在徹底改變了對手的進攻策略。
+        </p>
+
+    </div>
+
+    <h2 class="section-title">Finals Showdown</h2>
+
+    <div class="showdown">
+
+        <table>
+
+            <tr>
+                <th>項目</th>
+                <th>Brunson</th>
+                <th>Wembanyama</th>
+            </tr>
+
+            <tr>
+                <td>位置</td>
+                <td>PG</td>
+                <td>C / PF</td>
+            </tr>
+
+            <tr>
+                <td>身高</td>
+                <td>188 cm</td>
+                <td>224 cm</td>
+            </tr>
+
+            <tr>
+                <td>得分</td>
+                <td>26.0</td>
+                <td>27.2</td>
+            </tr>
+
+            <tr>
+                <td>特色</td>
+                <td>組織進攻</td>
+                <td>防守護框</td>
+            </tr>
+
+        </table>
+
+    </div>
+
+    <a href="index.html" class="back-home">
+        ← 返回首頁
+    </a>
+
+    <footer>
+        NBA LIVE © 2026 Finals Special
+    </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 互動式數據儀表板 | 終極完整版</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="playersData.js"></script>
+    
+    <style>
+        /* ================= 基礎設定與變數 ================= */
+        :root {
+            --bg-color: #0d0d0d;
+            --panel-bg: #1a1a1a;
+            --nba-red: #C9082A;
+            --nba-blue: #17408B;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Helvetica Neue', 'Noto Sans TC', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 20px; line-height: 1.5; }
+
+        /* 全站導覽列 */
+        .site-header { background-color: #000; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--nba-red); margin-bottom: 20px; border-radius: 8px; }
+        .logo { font-size: 24px; font-weight: 900; color: #fff; text-decoration: none; letter-spacing: 2px; }
+        .logo span { color: var(--nba-red); }
+        .back-link { color: #fff; text-decoration: none; font-weight: bold; }
+        .back-link:hover { color: var(--nba-blue); }
+
+        .dashboard-container { max-width: 1100px; margin: 0 auto; background-color: var(--panel-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
+
+        /* 導覽頁籤 (Tabs) */
+        .tab-header { display: flex; background-color: #000; border-bottom: 2px solid #333; }
+        .tab-btn { flex: 1; padding: 15px; background: none; border: none; color: var(--text-muted); font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .tab-btn:hover { color: var(--text-main); background-color: rgba(255,255,255,0.05); }
+        .tab-btn.active { color: var(--nba-red); border-bottom: 3px solid var(--nba-red); background-color: #111; }
+        .tab-content { display: none; padding: 30px; min-height: 600px; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 視圖 1: 球隊名單 */
+        .team-selector { margin-bottom: 25px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; max-height: 120px; overflow-y: auto; padding-bottom: 10px; }
+        .team-btn { padding: 8px 16px; border: 1px solid #444; background: #222; color: white; border-radius: 30px; cursor: pointer; transition: 0.2s; font-size: 14px; font-weight: bold; }
+        .team-btn.active { background: var(--nba-blue); border-color: var(--nba-blue); }
+        
+        .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+        .player-card { background: #222; border-radius: 10px; padding: 20px; text-align: center; border: 1px solid #333; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; position: relative; }
+        .player-card:hover { transform: translateY(-5px); border-color: var(--nba-red); box-shadow: 0 8px 20px rgba(201,8,42,0.2); }
+        
+        .role-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; color: white; }
+        .p-num { font-size: 28px; font-weight: 900; color: #444; position: absolute; top: 15px; right: 20px; }
+        .p-name { font-size: 22px; font-weight: bold; margin: 5px 0 10px; }
+        .p-stats { font-size: 16px; color: #fff; font-weight: bold; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #444; }
+        .p-physical { font-size: 13px; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 5px; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 6px; }
+
+        /* 視圖 2: 球員分析 */
+        .analysis-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        select { padding: 12px; background: #222; color: white; border: 1px solid #555; border-radius: 6px; font-size: 16px; width: 300px; cursor: pointer; }
+        .analysis-layout { display: flex; gap: 30px; flex-wrap: wrap; align-items: center; justify-content: center; }
+        .profile-panel { background: #222; border: 1px solid #333; border-radius: 10px; padding: 25px; min-width: 300px; flex: 1; max-width: 400px; }
+        .profile-panel h3 { margin-bottom: 15px; font-size: 24px; color: var(--nba-red); border-bottom: 2px solid #444; padding-bottom: 10px; }
+        .profile-detail-item { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 16px; border-bottom: 1px solid #333; padding-bottom: 8px; }
+        .profile-detail-item span:first-child { color: var(--text-muted); }
+        .profile-detail-item span:last-child { font-weight: bold; color: #fff; }
+        .chart-container { position: relative; width: 100%; max-width: 500px; flex: 1.5; }
+
+        /* 視圖 3: 即時戰報 */
+        .game-header { text-align: center; padding-bottom: 25px; border-bottom: 1px solid #333; margin-bottom: 25px; background: #111; padding-top: 20px; border-radius: 8px; }
+        .score-display { font-size: 42px; font-weight: 900; letter-spacing: 2px; margin: 10px 0; }
+        .timeline { margin-top: 20px; background: #1a1a1a; padding: 20px; border-radius: 8px; }
+        .play-item { padding: 15px 20px; border-left: 4px solid #444; margin-bottom: 15px; background: #222; border-radius: 0 8px 8px 0; }
+        .play-item.highlight { border-left-color: var(--nba-red); background: linear-gradient(90deg, rgba(201,8,42,0.15) 0%, rgba(34,34,34,1) 100%); }
+        .play-time { font-size: 14px; color: var(--nba-red); font-weight: bold; margin-bottom: 8px; }
+
+        /* 視圖 4: 季後賽晉級形勢圖 */
+        .bracket-board { display: flex; gap: 20px; padding: 20px 0; overflow-x: auto; min-width: 1000px; }
+        .bracket-col { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 15px; min-width: 230px; }
+        .col-title { text-align: center; color: #ccc; border: 1px solid #444; padding: 8px; margin-bottom: 10px; font-weight: bold; background: #111; font-size: 14px; letter-spacing: 1px; }
+        .matchup-box { display: flex; flex-direction: column; border: 1px solid #333; border-radius: 4px; overflow: hidden; background: #111; }
+        .team-row { display: flex; border-bottom: 1px solid #222; }
+        .team-row:last-child { border-bottom: none; }
+        .seed { width: 35px; text-align: center; padding: 6px 0; font-weight: bold; font-size: 13px; color: white; }
+        .name { flex: 1; padding: 6px 10px; font-size: 14px; font-weight: bold; color: #666; background: #1a1a1a; white-space: nowrap; }
+        .score { width: 30px; text-align: center; padding: 6px 0; font-weight: bold; font-size: 14px; color: #666; background: #222; border-left: 1px solid #333; }
+        
+        .east-match .seed { background-color: #000080; }
+        .east-match .winner .name { color: #66B2FF; background-color: rgba(102, 178, 255, 0.15); font-style: italic; }
+        .east-match .winner .score { color: white; background-color: #66B2FF; }
+        .west-match .seed { background-color: #800000; }
+        .west-match .winner .name { color: #FF9999; background-color: rgba(255, 153, 153, 0.15); font-style: italic; }
+        .west-match .winner .score { color: white; background-color: #FF9999; }
+        .region-label { font-size: 14px; color: #888; font-weight: bold; text-align: center; padding: 5px 0; margin-top: -5px; }
+    </style>
+</head>
+<body>
+
+<header class="site-header">
+    <header class="site-header" style="background-color: #000; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #C9082A; margin-bottom: 20px; z-index: 100;">
+    <a href="index.html" class="logo" style="font-size: 24px; font-weight: 900; color: #fff; text-decoration: none; letter-spacing: 2px;">
+        <span style="color: #C9082A;">NBA</span> LIVE
+    </a>
+    <nav>
+        <a href="index.html" style="color: #fff; text-decoration: none; margin-left: 20px; font-weight: bold;">即時首頁</a>
+        <a href="roster.html" style="color: #fff; text-decoration: none; margin-left: 20px; font-weight: bold;">球隊名單</a>
+        <a href="dashboard.html" style="color: #fff; text-decoration: none; margin-left: 20px; font-weight: bold;">季後賽與分析</a>
+    </nav>
+</header>
+</header>
+
+<div class="dashboard-container">
+    <div class="tab-header">
+        
+        <button class="tab-btn" onclick="switchTab('live')">賽況中心</button>
+        <button class="tab-btn" onclick="switchTab('bracket')">季後賽樹狀圖</button>
+    </div>
+        <div class="roster-grid" id="roster-grid"></div>
+    </div>
+
+    <div id="analysis" class="tab-content">
+        <div class="analysis-header">
+            <h2>球員綜合戰力分析</h2>
+            <select id="player-select" onchange="updateChart()"></select>
+        </div>
+        <div class="analysis-layout">
+            <div class="profile-panel" id="profile-panel"></div>
+            <div class="chart-container">
+                <canvas id="playerChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="live" class="tab-content">
+        <div class="team-selector" style="margin-bottom: 20px;">
+            <button class="team-btn" id="btn-g1" onclick="renderGame('G1')">G1 戰報</button>
+            <button class="team-btn" id="btn-g2" onclick="renderGame('G2')">G2 戰報</button>
+            <button class="team-btn" id="btn-g3" onclick="renderGame('G3')">G3 戰報</button>
+            <button class="team-btn active" id="btn-g4" onclick="renderGame('G4')">G4 (最新賽況)</button>
+        </div>
+        <div class="game-header">
+            <h3 id="game-title" style="color: var(--text-muted); font-size: 18px;">載入中...</h3>
+            <div class="score-display" id="game-score"></div>
+        </div>
+        <h3 style="margin-top: 10px; border-left: 4px solid var(--nba-red); padding-left: 10px;">關鍵時刻 Play-by-Play</h3>
+        <div class="timeline" id="game-timeline"></div>
+    </div>
+
+    <div id="bracket" class="tab-content">
+        <h2 style="margin-bottom: 20px; color: white; font-size: 24px;">季後賽晉級形勢圖 <span style="font-size: 14px; color: var(--nba-blue); cursor: pointer;">[編輯]</span></h2>
+        <div class="bracket-board">
+            <div class="bracket-col">
+                <div class="col-title">首輪</div>
+                <div class="matchup-box east-match"><div class="team-row winner"><div class="seed">E1</div><div class="name">底特律活塞*</div><div class="score">4</div></div><div class="team-row"><div class="seed">E8</div><div class="name">奧蘭多魔術</div><div class="score">3</div></div></div>
+                <div class="matchup-box east-match"><div class="team-row winner"><div class="seed">E4</div><div class="name">克里夫蘭騎士</div><div class="score">4</div></div><div class="team-row"><div class="seed">E5</div><div class="name">多倫多暴龍</div><div class="score">3</div></div></div>
+                <div class="region-label">東區</div>
+                <div class="matchup-box east-match"><div class="team-row winner"><div class="seed">E3</div><div class="name">紐約尼克</div><div class="score">4</div></div><div class="team-row"><div class="seed">E6</div><div class="name">亞特蘭大老鷹*</div><div class="score">2</div></div></div>
+                <div class="matchup-box east-match"><div class="team-row"><div class="seed">E2</div><div class="name">波士頓塞爾提克*</div><div class="score">3</div></div><div class="team-row winner"><div class="seed">E7</div><div class="name">費城76人</div><div class="score">4</div></div></div>
+
+                <div class="matchup-box west-match" style="margin-top: 15px;"><div class="team-row winner"><div class="seed">W1</div><div class="name">奧克拉荷馬雷霆*</div><div class="score">4</div></div><div class="team-row"><div class="seed">W8</div><div class="name">鳳凰城太陽</div><div class="score">0</div></div></div>
+                <div class="matchup-box west-match"><div class="team-row winner"><div class="seed">W4</div><div class="name">洛杉磯湖人*</div><div class="score">4</div></div><div class="team-row"><div class="seed">W5</div><div class="name">休士頓火箭</div><div class="score">2</div></div></div>
+                <div class="region-label">西區</div>
+                <div class="matchup-box west-match"><div class="team-row"><div class="seed">W3</div><div class="name">丹佛金塊</div><div class="score">2</div></div><div class="team-row winner"><div class="seed">W6</div><div class="name">明尼蘇達灰狼</div><div class="score">4</div></div></div>
+                <div class="matchup-box west-match"><div class="team-row winner"><div class="seed">W2</div><div class="name">聖安東尼奧馬刺*</div><div class="score">4</div></div><div class="team-row"><div class="seed">W7</div><div class="name">波特蘭拓荒者</div><div class="score">1</div></div></div>
+            </div>
+
+            <div class="bracket-col">
+                <div class="col-title">分區準決賽</div>
+                <div class="matchup-box east-match"><div class="team-row"><div class="seed">E1</div><div class="name">底特律活塞*</div><div class="score">3</div></div><div class="team-row winner"><div class="seed">E4</div><div class="name">克里夫蘭騎士</div><div class="score">4</div></div></div>
+                <div class="matchup-box east-match"><div class="team-row winner"><div class="seed">E3</div><div class="name">紐約尼克</div><div class="score">4</div></div><div class="team-row"><div class="seed">E7</div><div class="name">費城76人</div><div class="score">0</div></div></div>
+                <div style="height: 30px;"></div>
+                <div class="matchup-box west-match"><div class="team-row winner"><div class="seed">W1</div><div class="name">奧克拉荷馬雷霆*</div><div class="score">4</div></div><div class="team-row"><div class="seed">W4</div><div class="name">洛杉磯湖人*</div><div class="score">0</div></div></div>
+                <div class="matchup-box west-match"><div class="team-row"><div class="seed">W6</div><div class="name">明尼蘇達灰狼</div><div class="score">2</div></div><div class="team-row winner"><div class="seed">W2</div><div class="name">聖安東尼奧馬刺*</div><div class="score">4</div></div></div>
+            </div>
+
+            <div class="bracket-col">
+                <div class="col-title">分區決賽</div>
+                <div class="matchup-box east-match"><div class="team-row"><div class="seed">E4</div><div class="name">克里夫蘭騎士</div><div class="score">0</div></div><div class="team-row winner"><div class="seed">E3</div><div class="name">紐約尼克</div><div class="score">4</div></div></div>
+                <div class="matchup-box west-match"><div class="team-row"><div class="seed">W1</div><div class="name">奧克拉荷馬雷霆*</div><div class="score">3</div></div><div class="team-row winner"><div class="seed">W2</div><div class="name">聖安東尼奧馬刺*</div><div class="score">4</div></div></div>
+            </div>
+
+            <div class="bracket-col" style="justify-content: center;">
+                <div class="col-title" style="margin-bottom: 20px;">總決賽</div>
+                <div class="matchup-box" style="box-shadow: 0 0 15px rgba(255,255,255,0.1);"><div class="team-row winner east-match"><div class="seed">E3</div><div class="name">紐約尼克</div><div class="score">3</div></div><div class="team-row west-match"><div class="seed">W2</div><div class="name" style="color: #FF9999; background: rgba(255,153,153,0.15);">聖安東尼奧馬刺</div><div class="score" style="color: white; background: #FF9999;">1</div></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 賽事資料庫
+    const gameData = {
+        'G1': { title: '2026 總冠軍賽 G1 - 賽事回顧', scoreHTML: `尼克 <span style="color:var(--nba-red)">112</span> - 105 馬刺`, timeline: [{ time: 'Q4 2:15', text: '🏀 Jalen Brunson 切入拋投命中，尼克拉開比分。', highlight: true }, { time: 'Q4 1:10', text: '🛡️ Victor Wembanyama 籃下強勢雙手暴扣！', highlight: false }, { time: 'Q4 0:30', text: '🔥 Mikal Bridges 命中底角三分，為尼克奠定系列賽首勝！', highlight: true }] },
+        'G2': { title: '2026 總冠軍賽 G2 - 賽事回顧', scoreHTML: `尼克 <span style="color:var(--nba-red)">108</span> - 98 馬刺`, timeline: [{ time: 'Q3 5:40', text: '🔥 KAT 連續兩記三分球，帶領尼克打出一波 12-0 攻勢。', highlight: true }, { time: 'Q4 6:20', text: '🏀 Chris Paul 妙傳助攻 Harrison Barnes 籃下得分。', highlight: false }, { time: 'Q4 3:00', text: '🛡️ Josh Hart 搶下關鍵進攻籃板並補進，徹底澆熄馬刺反撲氣焰。', highlight: true }] },
+        'G3': { title: '2026 總冠軍賽 G3 - 賽事回顧', scoreHTML: `尼克 102 - <span style="color:var(--nba-blue)">115</span> 馬刺`, timeline: [{ time: 'Q1 4:00', text: '🔥 馬刺回到主場開局手感火熱，Devin Vassell 單節獨得 12 分。', highlight: false }, { time: 'Q3 8:15', text: '🛡️ Victor Wembanyama 賞給 KAT 一記麻辣鍋，全場沸騰！', highlight: true }, { time: 'Q4 4:50', text: '🏀 Jeremy Sochan 切入造成犯規完成 2+1，馬刺大幅擴大領先，扳回一城。', highlight: true }] },
+        'G4': { title: '2026 總冠軍賽 G4 - FINAL', scoreHTML: `尼克 <span style="color:var(--nba-red)">107</span> - 106 馬刺`, timeline: [{ time: 'Q4 0:30.0', text: '🏀 Jalen Brunson 助攻，外線三分命中，將分差縮小至 1 分。', highlight: true }, { time: 'Q4 0:12.5', text: '🛡️ Victor Wembanyama 關鍵時刻封阻對手切入投籃。', highlight: false }, { time: 'Q4 0:01.2', text: '🔥 OG Anunoby 搶下進攻籃板，極限補籃命中！尼克驚險逆轉取得聽牌優勢。', highlight: true }] }
+    };
+
+    let currentTeam = 'NYK';
+    let radarChart;
+
+    // 頁籤切換
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        if(event && event.currentTarget) {
+            event.currentTarget.classList.add('active');
+        } else {
+             const tabs = document.querySelectorAll('.tab-btn');
+             if(tabId === 'analysis') tabs[1].classList.add('active');
+        }
+    }
+
+    // 動態生成 30 支球隊按鈕
+    function initTeamButtons() {
+        const selectorContainer = document.getElementById('team-selector-container');
+        selectorContainer.innerHTML = ''; 
+
+        if (typeof playerData === 'undefined') return; // 防呆，若未載入資料庫則跳出
+
+        for (const team in playerData) {
+            if (playerData[team].length > 0) {
+                const btn = document.createElement('button');
+                btn.className = 'team-btn';
+                btn.id = 'btn-' + team.toLowerCase();
+                btn.innerText = team; 
+                btn.onclick = () => switchTeam(team);
+                selectorContainer.appendChild(btn);
+            }
+        }
+    }
+
+    // 切換球隊
+    function switchTeam(teamId) {
+        currentTeam = teamId;
+        document.querySelectorAll('#roster .team-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById('btn-' + teamId.toLowerCase());
+        if(activeBtn) activeBtn.classList.add('active');
+        
+        const searchInput = document.getElementById('search-input');
+        const posFilter = document.getElementById('pos-filter');
+        if(searchInput) searchInput.value = '';
+        if(posFilter) posFilter.value = 'ALL';
+        
+        renderRoster();
+    }
+
+    // 渲染球隊名單
+    function renderRoster() {
+        const grid = document.getElementById('roster-grid');
+        grid.innerHTML = ''; 
+
+        if(typeof playerData === 'undefined' || !playerData[currentTeam]) {
+            grid.innerHTML = '<div style="color: var(--nba-red); text-align: center; grid-column: 1 / -1; padding: 40px;">尚未載入球員資料，請確認 playersData.js 是否連線成功。</div>';
+            return;
+        }
+
+        const searchInput = document.getElementById('search-input');
+        const posFilter = document.getElementById('pos-filter');
+        const searchQuery = searchInput ? searchInput.value.toLowerCase() : '';
+        const selectedPos = posFilter ? posFilter.value : 'ALL';
+
+        const filteredPlayers = playerData[currentTeam].filter(player => {
+            const matchName = player.name.toLowerCase().includes(searchQuery);
+            const matchPos = selectedPos === 'ALL' || player.pos.includes(selectedPos);
+            return matchName && matchPos;
+        });
+
+        if (filteredPlayers.length === 0) {
+            grid.innerHTML = '<div style="color: var(--text-muted); text-align: center; grid-column: 1 / -1; padding: 40px; font-size: 18px;">⚠️ 找不到符合條件的球員。</div>';
+            return;
+        }
+
+        filteredPlayers.forEach(player => {
+            const card = document.createElement('div');
+            card.className = 'player-card';
+            
+            let badgeColor = '#555'; 
+            if (player.role === '先發') badgeColor = 'var(--nba-red)';
+            else if (player.role === '雙向合約') badgeColor = '#008080';
+
+            card.innerHTML = `
+                <div class="role-badge" style="background-color: ${badgeColor};">${player.role}</div>
+                <div class="p-num">#${player.num}</div>
+                <div class="p-name">${player.name}</div>
+                <div class="p-stats">${player.pos} | ${player.stats.pts} PPG | ${player.stats.reb} RPG</div>
+                <div class="p-physical">
+                    <span>📏 ${player.physical.h}</span>
+                    <span>⚖️ ${player.physical.w} 磅</span>
+                    <span>🎂 ${player.physical.age} 歲</span>
+                    <span>⏱️ ${player.physical.exp} 年</span>
+                </div>
+            `;
+            
+            card.onclick = () => {
+                document.getElementById('player-select').value = player.id;
+                updateChart();
+                switchTab('analysis'); 
+            };
+            grid.appendChild(card);
+        });
+    }
+
+    // 渲染戰報
+    function renderGame(gameId) {
+        document.querySelectorAll('#live .team-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('btn-' + gameId.toLowerCase()).classList.add('active');
+
+        const game = gameData[gameId];
+        document.getElementById('game-title').innerText = game.title;
+        document.getElementById('game-score').innerHTML = game.scoreHTML;
+
+        const timelineContainer = document.getElementById('game-timeline');
+        timelineContainer.innerHTML = ''; 
+        game.timeline.forEach(play => {
+            timelineContainer.innerHTML += `
+                <div class="play-item ${play.highlight ? 'highlight' : ''}">
+                    <div class="play-time">${play.time}</div>
+                    <div>${play.text}</div>
+                </div>
+            `;
+        });
+    }
+
+    // 初始化圖表
+    function initAnalysis() {
+        if (typeof allPlayers === 'undefined') return;
+
+        const select = document.getElementById('player-select');
+        select.innerHTML = ''; 
+
+        allPlayers.forEach(player => {
+            const option = document.createElement('option');
+            option.value = player.id;
+            const teamAbbr = player.id.split('_')[0].toUpperCase();
+            option.textContent = `[${teamAbbr}] ${player.name} (#${player.num})`;
+            select.appendChild(option);
+        });
+        
+        const ctx = document.getElementById('playerChart').getContext('2d');
+        if (radarChart) radarChart.destroy(); 
+        
+        radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['得分能力', '籃板保護', '組織助攻', '防守威脅', '整體效率'],
+                datasets: [{ label: '球員綜合能力', data: [0, 0, 0, 0, 0], borderWidth: 2 }]
+            },
+            options: {
+                scales: {
+                    r: { angleLines: { color: 'rgba(255, 255, 255, 0.1)' }, grid: { color: 'rgba(255, 255, 255, 0.1)' }, pointLabels: { color: '#fff', font: { size: 14 } }, ticks: { display: false, min: 0, max: 100 } }
+                },
+                plugins: { legend: { display: false } },
+                maintainAspectRatio: false
+            }
+        });
+        
+        if(allPlayers.length > 0) updateChart();
+    }
+
+    // 更新圖表
+    function updateChart() {
+        if (typeof allPlayers === 'undefined') return;
+        
+        const selectedId = document.getElementById('player-select').value;
+        const player = allPlayers.find(p => p.id === selectedId);
+        
+        if(!player) return;
+
+        const teamAbbr = player.id.split('_')[0].toUpperCase();
+        const isSpurs = teamAbbr === 'SAS';
+        
+        radarChart.data.datasets[0].data = player.scores;
+        radarChart.data.datasets[0].borderColor = isSpurs ? '#C4CED4' : '#F58426';
+        radarChart.data.datasets[0].backgroundColor = isSpurs ? 'rgba(196, 206, 212, 0.4)' : 'rgba(245, 132, 38, 0.4)';
+        radarChart.update();
+
+        document.getElementById('profile-panel').innerHTML = `
+            <h3>${player.name} <span style="color:#fff; font-size:18px;">#${player.num}</span></h3>
+            <div class="profile-detail-item"><span>所屬球隊</span> <span style="font-weight:900; color:var(--nba-red);">${teamAbbr}</span></div>
+            <div class="profile-detail-item"><span>場上位置</span> <span>${player.pos}</span></div>
+            <div class="profile-detail-item"><span>球隊定位</span> <span>${player.role}</span></div>
+            <div class="profile-detail-item"><span>身高</span> <span>${player.physical.h}</span></div>
+            <div class="profile-detail-item"><span>體重</span> <span>${player.physical.w} 磅</span></div>
+            <div class="profile-detail-item"><span>年齡</span> <span>${player.physical.age} 歲</span></div>
+            <div class="profile-detail-item"><span>NBA 球齡</span> <span>${player.physical.exp} 年</span></div>
+        `;
+    }
+
+    // 綁定事件與載入
+    document.getElementById('search-input').addEventListener('input', renderRoster);
+    document.getElementById('pos-filter').addEventListener('change', renderRoster);
+
+    window.onload = () => {
+        initTeamButtons(); 
+        
+        if (typeof playerData !== 'undefined') {
+            const firstTeam = Object.keys(playerData).find(team => playerData[team].length > 0);
+            if(firstTeam) switchTeam(firstTeam);
+        }
+
+        initAnalysis();
+        renderGame('G4');
+    };
+</script>
+</body>
+</html>

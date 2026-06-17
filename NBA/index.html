@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 狂熱地帶 | 2026 總冠軍賽即時戰況</title>
+    <style>
+        /* CSS 變數與基礎設定 */
+        :root {
+            --nba-red: #C9082A;
+            --nba-blue: #17408B;
+            --dark-bg: #0d0d0d;
+            --card-bg: #1f1f1f;
+            --text-main: #FFFFFF;
+            --text-muted: #AAAAAA;
+            --knicks-orange: #F58426; /* 尼克隊代表色 */
+            --spurs-silver: #C4CED4;  /* 馬刺隊代表色 */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Helvetica Neue', Arial, 'Noto Sans TC', sans-serif; }
+        body { background-color: var(--dark-bg); color: var(--text-main); }
+
+        /* 導覽列 */
+        header {
+            background-color: #000;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--nba-red);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo { font-size: 24px; font-weight: 900; color: var(--text-main); text-decoration: none; letter-spacing: 2px; }
+        .logo span { color: var(--nba-red); }
+        nav a { color: var(--text-main); text-decoration: none; margin-left: 20px; font-weight: bold; transition: color 0.3s; }
+        nav a:hover { color: var(--nba-blue); }
+
+        /* 即時看板區塊 */
+        .scoreboard-wrapper { background-color: #111; border-bottom: 1px solid #333; }
+        .scoreboard {
+            display: flex;
+            gap: 15px;
+            padding: 20px 5%;
+            overflow-x: auto;
+            scrollbar-width: none; /* 隱藏滾動條 */
+        }
+        .scoreboard::-webkit-scrollbar { display: none; }
+
+        .score-card {
+            background-color: var(--card-bg);
+            min-width: 260px;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-left: 4px solid var(--nba-blue);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        .score-card:hover { transform: scale(1.02); }
+
+        .team-row { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold; }
+        .team-logo-name { display: flex; align-items: center; gap: 10px; }
+        .team-logo { width: 24px; height: 24px; object-fit: contain; }
+        .status { font-size: 13px; color: #ffeb3b; font-weight: bold; text-align: right; }
+
+        /* 新聞內容區塊 */
+        .main-content { padding: 40px 5%; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .section-title { font-size: 28px; border-left: 5px solid var(--nba-red); padding-left: 10px; }
+        .live-badge { background-color: var(--nba-red); color: white; padding: 4px 10px; border-radius: 4px; font-size: 14px; font-weight: bold; animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; }
+        .news-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+            border: 1px solid #333;
+        }
+        .news-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(201, 8, 42, 0.2); }
+        .news-img {
+            width: 100%; height: 200px;
+            background-image: linear-gradient(to bottom, transparent, #1f1f1f), url('https://images.unsplash.com/photo-1504450758481-7338eba7524a?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80');
+            background-size: cover; background-position: center;
+        }
+        .news-info { padding: 20px; }
+        .tag { display: inline-block; padding: 3px 8px; background-color: var(--nba-blue); border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+        .news-title { font-size: 20px; margin-bottom: 12px; line-height: 1.4; font-weight: bold; }
+        .news-desc { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+        .star-battle{
+    margin:60px 5%;
+}
+
+.battle-cards{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:40px;
+    flex-wrap:wrap;
+}
+
+.star-card{
+    width:350px;
+    background:#1f1f1f;
+    border-radius:15px;
+    overflow:hidden;
+    text-decoration:none;
+    color:white;
+    transition:.4s;
+    border:1px solid #333;
+}
+
+.star-card:hover{
+    transform:translateY(-12px);
+}
+
+.brunson-card:hover{
+    box-shadow:0 0 25px rgba(245,132,38,.6);
+}
+
+.wemby-card:hover{
+    box-shadow:0 0 25px rgba(196,206,212,.6);
+}
+
+.star-card img{
+    width:100%;
+    height:420px;
+    object-fit:cover;
+}
+
+.card-content{
+    padding:20px;
+}
+
+.player-team{
+    display:inline-block;
+    padding:4px 10px;
+    border-radius:4px;
+    font-size:12px;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.brunson-card .player-team{
+    background:#F58426;
+}
+
+.wemby-card .player-team{
+    background:#C4CED4;
+    color:black;
+}
+
+.card-content h3{
+    font-size:28px;
+    margin-bottom:10px;
+}
+
+.card-content p{
+    color:#aaa;
+}
+
+.vs-circle{
+    width:100px;
+    height:100px;
+    background:var(--nba-red);
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:32px;
+    font-weight:900;
+    box-shadow:0 0 25px rgba(201,8,42,.5);
+    animation:pulseVS 2s infinite;
+}
+
+@keyframes pulseVS{
+    0%{
+        transform:scale(1);
+    }
+    50%{
+        transform:scale(1.08);
+    }
+    100%{
+        transform:scale(1);
+    }
+}
+
+.finals-record{
+    text-align:center;
+    margin-top:40px;
+}
+
+.finals-record h3{
+    color:#aaa;
+    margin-bottom:10px;
+}
+
+.series-score{
+    font-size:48px;
+    font-weight:900;
+    color:var(--nba-red);
+}
+
+@media(max-width:768px){
+
+    .battle-cards{
+        flex-direction:column;
+    }
+
+    .vs-circle{
+        width:80px;
+        height:80px;
+        font-size:24px;
+    }
+
+    .star-card{
+        width:100%;
+        max-width:400px;
+    }
+
+    .series-score{
+        font-size:36px;
+    }
+}
+
+     
+
+.battle-cards{
+    display:flex;
+    gap:30px;
+    justify-content:center;
+}
+
+.star-card{
+    width:320px;
+    background:#1f1f1f;
+    border-radius:12px;
+    overflow:hidden;
+    text-decoration:none;
+    color:white;
+    transition:0.3s;
+}
+
+.star-card:hover{
+    transform:translateY(-10px);
+    box-shadow:0 0 20px rgba(201,8,42,.5);
+}
+
+.star-card img{
+    width:100%;
+    height:350px;
+    object-fit:cover;
+}
+    </style>
+</head>
+<body>
+
+    <header>
+        <header class="site-header" style="background-color: #000; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #C9082A; margin-bottom: 20px; z-index: 100;">
+    <a href="index.html" class="logo" style="font-size: 24px; font-weight: 900; color: #fff; text-decoration: none; letter-spacing: 2px;">
+        <span style="color: #C9082A;">NBA</span> LIVE
+    </a>
+    <nav>
+        <a href="index.html" style="color: #fff; text-decoration: none; margin-left: 20px; font-weight: bold;">即時首頁</a>
+        <a href="roster.html" style="color: #fff; text-decoration: none; margin-left: 20px; font-weight: bold;">球隊名單</a>
+        <a href="dashboard.html" style="color: #fff; text-decoration: none; margin-left: 20px; font-weight: bold;">季後賽與分析</a>
+    </nav>
+</header>
+    </header>
+
+    <!-- 即時比分看板區塊 -->
+    <div class="scoreboard-wrapper">
+        <div class="scoreboard" id="scoreboard">
+            <!-- JavaScript 會在這裡動態插入比分 -->
+        </div>
+    </div>
+   <section class="star-battle">
+
+    <div class="section-header">
+        <h2 class="section-title">🏆 2026 Finals MVP 對決</h2>
+    </div>
+
+    <div class="battle-cards">
+
+        <a href="brunson.html" class="star-card brunson-card">
+
+            <img src="images/brunson.jpg" alt="Jalen Brunson">
+
+            <div class="card-content">
+
+                <span class="player-team">
+                    NEW YORK KNICKS
+                </span>
+
+                <h3>Jalen Brunson</h3>
+
+                <p>
+                    King of New York
+                </p>
+
+            </div>
+
+        </a>
+
+        <div class="vs-circle">
+            VS
+        </div>
+
+        <a href="wembanyama.html" class="star-card wemby-card">
+
+            <img src="images/wemby.jpg" alt="Victor Wembanyama">
+
+            <div class="card-content">
+
+                <span class="player-team">
+                    SAN ANTONIO SPURS
+                </span>
+
+                <h3>Victor Wembanyama</h3>
+
+                <p>
+                    The Alien
+                </p>
+
+            </div>
+
+        </a>
+
+    </div>
+
+    <div class="finals-record">
+
+        <h3>2026 NBA Finals Series</h3>
+
+        <div class="series-score">
+            Knicks 3 - 1 Spurs
+        </div>
+
+    </div>
+
+</section>
+    <div class="main-content">
+        <div class="section-header">
+            <h2 class="section-title">2026 總冠軍賽焦點</h2>
+            <span class="live-badge">● LIVE 更新中</span>
+        </div>
+        
+        <div class="news-grid">
+            <div class="news-card">
+                <div class="news-img" style="background-image: linear-gradient(to bottom, transparent, #1f1f1f), url('https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80');"></div>
+                <div class="news-info">
+                    <span class="tag" style="background-color: var(--knicks-orange);">紐約尼克</span>
+                    <h3 class="news-title">G4 史詩級逆轉！尼克克服 29 分落後，107-106 氣走馬刺取得聽牌</h3>
+                    <p class="news-desc">OG Anunoby 在最後 1.2 秒的關鍵補籃，幫助尼克隊完成總冠軍賽史上最大的逆轉秀，距離 1973 年以來的首座冠軍只差一步。</p>
+                </div>
+            </div>
+            <div class="news-card">
+                <div class="news-img" style="background-image: linear-gradient(to bottom, transparent, #1f1f1f), url('https://images.unsplash.com/photo-1519861531473-920026073fdc?auto=format&fit=crop&w=800&q=80');"></div>
+                <div class="news-info">
+                    <span class="tag" style="background-color: #555;">聖安東尼奧馬刺</span>
+                    <h3 class="news-title">遭逢重挫，馬刺面臨背水一戰</h3>
+                    <p class="news-desc">儘管上半場大幅領先，馬刺最終仍在主場遭到逆轉。Wembanyama 與球隊必須在接下來的 G5 中全力反撲，才能延續賽季。</p>
+                </div>
+            </div>
+            <div class="news-card">
+                <div class="news-img" style="background-image: linear-gradient(to bottom, transparent, #1f1f1f), url('https://images.unsplash.com/photo-1627627256672-027a4613d028?auto=format&fit=crop&w=800&q=80');"></div>
+                <div class="news-info">
+                    <span class="tag">賽程預告</span>
+                    <h3 class="news-title">總冠軍賽 G5 賽程預報：尼克尋求封王，馬刺誓死抵抗</h3>
+                    <p class="news-desc">下一戰將移師回聖安東尼奧舉行，尼克隊能否在客場拋下彩帶，還是馬刺能成功捍衛主場將戰線延長？</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 串接系列賽戰報的 JavaScript -->
+    <script>
+        function loadSeriesScoreboard() {
+            const scoreboard = document.getElementById('scoreboard');
+            
+            // 2026 總冠軍賽 G1 到 G4 的完整比分資料庫
+            const seriesGames = [
+                {
+                    title: '總冠軍賽 G1',
+                    status: 'Final',
+                    home: { name: 'Knicks', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/ny.png', score: 112 },
+                    away: { name: 'Spurs', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/sa.png', score: 105 }
+                },
+                {
+                    title: '總冠軍賽 G2',
+                    status: 'Final',
+                    home: { name: 'Knicks', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/ny.png', score: 108 },
+                    away: { name: 'Spurs', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/sa.png', score: 98 }
+                },
+                {
+                    title: '總冠軍賽 G3',
+                    status: 'Final',
+                    home: { name: 'Spurs', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/sa.png', score: 115 },
+                    away: { name: 'Knicks', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/ny.png', score: 102 }
+                },
+                {
+                    title: '總冠軍賽 G4',
+                    status: 'Final',
+                    home: { name: 'Spurs', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/sa.png', score: 106 },
+                    away: { name: 'Knicks', logo: 'https://a.espncdn.com/i/teamlogos/nba/500/ny.png', score: 107 }
+                }
+            ];
+
+            let htmlContent = '';
+
+            // 透過迴圈將每一場比賽生成一張卡片
+            seriesGames.forEach(game => {
+                // 判斷主客場誰贏，贏家分數呈現亮白色，輸家呈現暗灰色，增強視覺對比
+                const homeWin = game.home.score > game.away.score;
+                const awayWin = game.away.score > game.home.score;
+
+                htmlContent += `
+                    <div class="score-card">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #333; padding-bottom: 5px;">
+                            <span style="font-size: 12px; color: var(--text-muted); font-weight: bold;">${game.title}</span>
+                            <span class="status">${game.status}</span>
+                        </div>
+                        <div class="team-row">
+                            <div class="team-logo-name">
+                                <img src="${game.away.logo}" class="team-logo" alt="${game.away.name}">
+                                <span>${game.away.name}</span> 
+                            </div>
+                            <span style="color: ${awayWin ? '#fff' : '#777'}; font-size: 20px;">${game.away.score}</span>
+                        </div>
+                        <div class="team-row">
+                            <div class="team-logo-name">
+                                <img src="${game.home.logo}" class="team-logo" alt="${game.home.name}">
+                                <span>${game.home.name}</span> 
+                            </div>
+                            <span style="color: ${homeWin ? '#fff' : '#777'}; font-size: 20px;">${game.home.score}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 將生成的卡片塞入看版容器中
+            scoreboard.innerHTML = htmlContent;
+
+            // 自動將看板捲動到最右邊 (顯示最新一場比賽 G4)
+            setTimeout(() => {
+                scoreboard.scrollLeft = scoreboard.scrollWidth;
+            }, 100);
+        }
+
+        // 當網頁載入完成後立即執行
+        document.addEventListener('DOMContentLoaded', loadSeriesScoreboard);
+    </script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 各隊現役名單 | 完整球員庫</title>
+    
+    <script src="playersData.js"></script>
+    
+    <style>
+        /* ================= 基礎設定與變數 ================= */
+        :root {
+            --bg-color: #0d0d0d;
+            --panel-bg: #1a1a1a;
+            --nba-red: #C9082A;
+            --nba-blue: #17408B;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Helvetica Neue', 'Noto Sans TC', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); padding: 20px; line-height: 1.5; }
+
+        /* 全站導覽列 */
+        .site-header { background-color: #000; padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--nba-red); margin-bottom: 20px; border-radius: 8px; }
+        .logo { font-size: 24px; font-weight: 900; color: #fff; text-decoration: none; letter-spacing: 2px; }
+        .logo span { color: var(--nba-red); }
+        nav a { color: var(--text-main); text-decoration: none; margin-left: 20px; font-weight: bold; transition: color 0.3s; }
+        nav a:hover { color: var(--nba-blue); }
+        .active-link { color: var(--nba-red); border-bottom: 2px solid var(--nba-red); padding-bottom: 5px; }
+
+        .dashboard-container { max-width: 1100px; margin: 0 auto; background-color: var(--panel-bg); border-radius: 12px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
+
+        /* 球隊與搜尋區塊 */
+        .team-selector { margin-bottom: 25px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; max-height: 120px; overflow-y: auto; padding-bottom: 10px; }
+        .team-btn { padding: 8px 16px; border: 1px solid #444; background: #222; color: white; border-radius: 30px; cursor: pointer; transition: 0.2s; font-size: 14px; font-weight: bold; }
+        .team-btn.active { background: var(--nba-blue); border-color: var(--nba-blue); }
+        
+        .filter-bar { display: flex; gap: 15px; margin-bottom: 25px; justify-content: center; flex-wrap: wrap; background: #111; padding: 15px; border-radius: 8px; border: 1px solid #333; }
+        .filter-input { padding: 10px 15px; border-radius: 30px; border: 1px solid #555; background: #222; color: white; font-size: 15px; outline: none; }
+        
+        /* 卡片網格 */
+        .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+        .player-card { background: #222; border-radius: 10px; padding: 20px; text-align: center; border: 1px solid #333; transition: transform 0.2s, box-shadow 0.2s; position: relative; }
+        .player-card:hover { transform: translateY(-5px); border-color: var(--nba-red); box-shadow: 0 8px 20px rgba(201,8,42,0.2); }
+        
+        .role-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; color: white; }
+        .p-num { font-size: 28px; font-weight: 900; color: #444; position: absolute; top: 15px; right: 20px; }
+        .p-name { font-size: 22px; font-weight: bold; margin: 5px 0 10px; }
+        .p-stats { font-size: 16px; color: #fff; font-weight: bold; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #444; }
+        .p-physical { font-size: 13px; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 5px; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 6px; }
+
+        /* 球員卡片可點擊提示 */
+        .player-card { cursor: pointer; }
+        .player-card::after { content: '點擊查看雷達圖'; display: block; margin-top: 10px; font-size: 11px; color: #555; letter-spacing: 1px; }
+
+        /* Modal 遮罩 */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+
+        /* Modal 內容框 */
+        .modal-box { background: #1a1a1a; border: 1px solid #444; border-radius: 14px; padding: 30px; width: 90%; max-width: 480px; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.8); animation: modalIn 0.25s ease; }
+        @keyframes modalIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .modal-close { position: absolute; top: 14px; right: 18px; background: none; border: none; color: #888; font-size: 24px; cursor: pointer; line-height: 1; }
+        .modal-close:hover { color: #fff; }
+
+        .modal-title { font-size: 22px; font-weight: bold; margin-bottom: 4px; }
+        .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+        /* 雷達圖 Canvas */
+        #radar-canvas { display: block; margin: 0 auto 20px; }
+
+        /* 能力數值列表 */
+        .radar-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .radar-label-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .radar-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .radar-bar-wrap { flex: 1; background: #333; border-radius: 4px; height: 6px; overflow: hidden; }
+        .radar-bar-fill { height: 100%; border-radius: 4px; background: var(--nba-blue); }
+    </style>
+</head>
+<body>
+
+<!-- 雷達圖 Modal -->
+<div class="modal-overlay" id="player-modal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div class="modal-title" id="modal-name"></div>
+        <div class="modal-sub" id="modal-sub"></div>
+        <canvas id="radar-canvas" width="300" height="300"></canvas>
+        <div class="radar-labels" id="radar-labels"></div>
+    </div>
+</div>
+
+<header class="site-header">
+    <a href="index.html" class="logo"><span>NBA</span> LIVE</a>
+    <nav>
+        <a href="index.html">即時首頁</a>
+        <a href="roster.html" class="active-link">球隊名單</a>
+        <a href="dashboard.html">季後賽與分析</a>
+    </nav>
+</header>
+
+<div class="dashboard-container">
+    <h2 style="margin-bottom: 20px; border-left: 5px solid var(--nba-blue); padding-left: 10px;">現役球員大名單</h2>
+    
+    <div id="team-selector-container" class="team-selector"></div>
+
+    <div class="filter-bar">
+        <input type="text" id="search-input" class="filter-input" placeholder="🔍 搜尋球員姓名 (例如: Brunson)" style="width: 280px;">
+        <select id="pos-filter" class="filter-input" style="width: 180px; cursor: pointer;">
+            <option value="ALL">所有場上位置</option>
+            <option value="G">後衛 (G)</option>
+            <option value="F">前鋒 (F)</option>
+            <option value="C">中鋒 (C)</option>
+        </select>
+    </div>
+
+    <div class="roster-grid" id="roster-grid"></div>
+</div>
+
+<script>
+    let currentTeam = '';
+
+    // 動態生成 30 支球隊的按鈕
+    function initTeamButtons() {
+        const selectorContainer = document.getElementById('team-selector-container');
+        selectorContainer.innerHTML = ''; 
+
+        if (typeof playerData === 'undefined') return;
+
+        for (const team in playerData) {
+            if (playerData[team].length > 0) {
+                const btn = document.createElement('button');
+                btn.className = 'team-btn';
+                btn.id = 'btn-' + team.toLowerCase();
+                btn.innerText = team; 
+                btn.onclick = () => switchTeam(team);
+                selectorContainer.appendChild(btn);
+            }
+        }
+    }
+
+    // 切換球隊邏輯
+    function switchTeam(teamId) {
+        currentTeam = teamId;
+        document.querySelectorAll('.team-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.getElementById('btn-' + teamId.toLowerCase());
+        if(activeBtn) activeBtn.classList.add('active');
+        
+        document.getElementById('search-input').value = '';
+        document.getElementById('pos-filter').value = 'ALL';
+        
+        renderRoster();
+    }
+
+    // 渲染球隊名單
+    function renderRoster() {
+        const grid = document.getElementById('roster-grid');
+        grid.innerHTML = ''; 
+
+        if(typeof playerData === 'undefined' || !playerData[currentTeam]) {
+            grid.innerHTML = '<div style="color: var(--nba-red); text-align: center; grid-column: 1 / -1; padding: 40px;">尚未載入球員資料，請確認 playersData.js 是否連線成功。</div>';
+            return;
+        }
+
+        const searchQuery = document.getElementById('search-input').value.toLowerCase();
+        const selectedPos = document.getElementById('pos-filter').value;
+
+        const filteredPlayers = playerData[currentTeam].filter(player => {
+            const matchName = player.name.toLowerCase().includes(searchQuery);
+            const matchPos = selectedPos === 'ALL' || player.pos.includes(selectedPos);
+            return matchName && matchPos;
+        });
+
+        if (filteredPlayers.length === 0) {
+            grid.innerHTML = '<div style="color: var(--text-muted); text-align: center; grid-column: 1 / -1; padding: 40px; font-size: 18px;">⚠️ 找不到符合條件的球員。</div>';
+            return;
+        }
+
+        filteredPlayers.forEach(player => {
+            const card = document.createElement('div');
+            card.className = 'player-card';
+            
+            let badgeColor = '#555'; 
+            if (player.role === '先發') badgeColor = 'var(--nba-red)';
+            else if (player.role === '雙向合約') badgeColor = '#008080';
+
+            card.innerHTML = `
+                <div class="role-badge" style="background-color: ${badgeColor};">${player.role}</div>
+                <div class="p-num">#${player.num}</div>
+                <div class="p-name">${player.name}</div>
+                <div class="p-stats">${player.pos} | ${player.stats.pts} PPG | ${player.stats.reb} RPG</div>
+                <div class="p-physical">
+                    <span>📏 ${player.physical.h}</span>
+                    <span>⚖️ ${player.physical.w} 磅</span>
+                    <span>🎂 ${player.physical.age} 歲</span>
+                    <span>⏱️ ${player.physical.exp} 年</span>
+                </div>
+            `;
+            card.addEventListener('click', () => openModal(player));
+            grid.appendChild(card);
+        });
+    }
+
+    // ===== 雷達圖 Modal =====
+    const RADAR_LABELS = ['得分', '籃板', '助攻', '防守', '體能'];
+    const RADAR_COLORS = ['#C9082A','#17408B','#f4a300','#2ecc71','#9b59b6'];
+
+    function openModal(player) {
+        const scores = player.scores || [50, 50, 50, 50, 50];
+        document.getElementById('modal-name').textContent = player.name;
+        document.getElementById('modal-sub').textContent =
+            `#${player.num} | ${player.pos} | ${player.role} | ${player.stats.pts} PPG`;
+
+        // 能力條列表
+        const labelsEl = document.getElementById('radar-labels');
+        labelsEl.innerHTML = '';
+        RADAR_LABELS.forEach((label, i) => {
+            const val = scores[i] ?? 50;
+            labelsEl.innerHTML += `
+                <div class="radar-label-item">
+                    <div class="radar-dot" style="background:${RADAR_COLORS[i]}"></div>
+                    <span style="width:36px;color:#ccc">${label}</span>
+                    <div class="radar-bar-wrap">
+                        <div class="radar-bar-fill" style="width:${val}%;background:${RADAR_COLORS[i]}"></div>
+                    </div>
+                    <span style="width:28px;text-align:right;font-weight:bold">${val}</span>
+                </div>`;
+        });
+
+        drawRadar(scores);
+        document.getElementById('player-modal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('player-modal').classList.remove('active');
+    }
+
+    // 點遮罩關閉
+    document.getElementById('player-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    function drawRadar(scores) {
+        const canvas = document.getElementById('radar-canvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+        const cx = W / 2, cy = H / 2;
+        const R = 110;
+        const sides = 5;
+        ctx.clearRect(0, 0, W, H);
+
+        function getPoint(i, r) {
+            const angle = (Math.PI * 2 / sides) * i - Math.PI / 2;
+            return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+        }
+
+        // 背景網格（5層）
+        for (let ring = 1; ring <= 5; ring++) {
+            const r = R * ring / 5;
+            ctx.beginPath();
+            for (let i = 0; i < sides; i++) {
+                const p = getPoint(i, r);
+                i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = ring === 5 ? '#555' : '#333';
+            ctx.lineWidth = ring === 5 ? 1.5 : 1;
+            ctx.stroke();
+        }
+
+        // 軸線與標籤
+        RADAR_LABELS.forEach((label, i) => {
+            const p = getPoint(i, R);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(p.x, p.y);
+            ctx.strokeStyle = '#444';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            const lp = getPoint(i, R + 22);
+            ctx.fillStyle = RADAR_COLORS[i];
+            ctx.font = 'bold 12px Helvetica Neue, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, lp.x, lp.y);
+        });
+
+        // 資料多邊形
+        ctx.beginPath();
+        scores.forEach((val, i) => {
+            const r = R * Math.min(val, 100) / 100;
+            const p = getPoint(i, r);
+            i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(23,64,139,0.35)';
+        ctx.fill();
+        ctx.strokeStyle = '#17408B';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 資料點
+        scores.forEach((val, i) => {
+            const r = R * Math.min(val, 100) / 100;
+            const p = getPoint(i, r);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = RADAR_COLORS[i];
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        });
+    }
+
+    // 綁定搜尋事件
+    document.getElementById('search-input').addEventListener('input', renderRoster);
+    document.getElementById('pos-filter').addEventListener('change', renderRoster);
+
+    // 網頁載入時啟動
+    window.onload = () => {
+        initTeamButtons(); 
+        if (typeof playerData !== 'undefined') {
+            const firstTeam = Object.keys(playerData).find(team => playerData[team].length > 0);
+            if(firstTeam) switchTeam(firstTeam);
+        }
+    };
+</script>
+
+</body>
+</html>
